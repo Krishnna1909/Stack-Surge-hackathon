@@ -23,7 +23,7 @@ function SummaryStrip({ applications }) {
   return (
     <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="bg-white px-5 py-4">
+        <div key={item.label} className="bg-surface px-5 py-4">
           <dt className="text-sm text-slate-500">{item.label}</dt>
           <dd className="mt-1 text-2xl font-semibold text-ink-900">{item.value}</dd>
         </div>
@@ -51,7 +51,7 @@ function EmptyState() {
     <div className="px-6 py-14 text-center">
       <h2 className="text-lg font-semibold text-ink-900">No applications yet</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-        Opening an account takes about five minutes: a short form, then photos of your Aadhaar and PAN cards.
+        Opening an account takes three steps: a short form, photos of your Aadhaar and PAN cards, and a quick review.
       </p>
       <Link to="/applications/new" className={buttonClass('primary', 'mt-6')}>
         Start an application
@@ -138,7 +138,7 @@ export default function Dashboard() {
 
       {!loading && !error && applications.length > 0 && <SummaryStrip applications={applications} />}
 
-      <section className="mt-8 rounded-xl border border-slate-200 bg-white">
+      <section className="mt-8 rounded-xl border border-slate-200 bg-surface">
         <div className={`hidden gap-4 border-b border-slate-200 px-6 py-3 text-xs font-medium text-slate-500 sm:grid ${columns}`}>
           <span>Application</span>
           <span>Started</span>

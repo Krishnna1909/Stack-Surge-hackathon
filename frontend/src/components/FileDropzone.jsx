@@ -47,7 +47,7 @@ export default function FileDropzone({ id, label, description, file, error, onSe
       />
 
       {file ? (
-        <div className={`mt-2 flex items-center gap-4 rounded-lg border bg-white p-3 ${error ? 'border-red-400' : 'border-slate-200'}`}>
+        <div className={`mt-2 flex items-center gap-4 rounded-lg border bg-surface p-3 ${error ? 'border-red-400' : 'border-slate-200'}`}>
           {previewUrl ? (
             <img src={previewUrl} alt={`${label} preview`} className="h-16 w-24 rounded-md border border-slate-200 object-cover" />
           ) : (
@@ -80,7 +80,7 @@ export default function FileDropzone({ id, label, description, file, error, onSe
           onDrop={handleDrop}
           aria-describedby={error ? `${id}-error` : undefined}
           className={`mt-2 flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${
-            dragging ? 'border-ink-600 bg-ink-50' : error ? 'border-red-300 bg-red-50/40' : 'border-slate-300 bg-slate-50 hover:border-ink-600'
+            dragging ? 'border-ink-600 bg-ink-50' : error ? 'border-red-300 bg-red-50/40 dark:border-red-800 dark:bg-red-950/30' : 'border-slate-300 bg-slate-50 hover:border-ink-600'
           }`}
         >
           <span className="text-sm font-medium text-ink-800">Choose a file or drag it here</span>
@@ -89,7 +89,7 @@ export default function FileDropzone({ id, label, description, file, error, onSe
       )}
 
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${id}-error`} className="mt-1 text-xs text-red-700 dark:text-red-400">
           {error}
         </p>
       )}

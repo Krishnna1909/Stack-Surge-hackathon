@@ -1,6 +1,8 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ScrollToTop from './ScrollToTop'
+import ThemeMenu from './ThemeMenu'
+import WelcomeToast from './WelcomeToast'
 
 const linkClass = ({ isActive }) =>
   `rounded-md px-3 py-2 text-sm font-medium ${
@@ -19,14 +21,16 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <ScrollToTop />
-      <header className="border-b border-slate-200 bg-white">
+      <WelcomeToast />
+      <header className="border-b border-slate-200 bg-surface">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-ink-900 text-sm font-bold text-white">F</span>
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-brand text-sm font-bold text-brand-fg">F</span>
             <span className="text-lg font-semibold text-ink-900">FinBridge</span>
           </Link>
 
           <nav className="flex items-center gap-1">
+            <ThemeMenu />
             {isLoggedIn ? (
               <>
                 {user.role === 'CUSTOMER' && (
@@ -39,7 +43,12 @@ export default function Layout() {
                     Review queue
                   </NavLink>
                 )}
-                <span className="ml-3 hidden text-sm text-slate-500 sm:inline">{user.name}</span>
+                <span className="ml-3 hidden items-center gap-2 text-sm text-slate-600 md:flex">
+                  {user.name}
+                  <span className="rounded-full bg-ink-50 px-2 py-0.5 text-xs font-medium text-ink-800">
+                    {user.role === 'EMPLOYEE' ? 'Employee' : 'Customer'}
+                  </span>
+                </span>
                 <button
                   onClick={handleLogout}
                   className="ml-2 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:text-red-700"

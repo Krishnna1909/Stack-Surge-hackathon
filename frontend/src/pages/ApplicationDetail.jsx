@@ -18,7 +18,7 @@ const POLL_STATUSES = ['SUBMITTED', 'PROCESSING']
 
 function Panel({ title, children }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
+    <section className="rounded-xl border border-slate-200 bg-surface p-6">
       <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
@@ -139,7 +139,7 @@ export default function ApplicationDetail() {
         Started {formatDate(app.createdAt)}. Last updated {formatDate(app.updatedAt)}.
       </p>
 
-      <section className="mt-8 rounded-xl border border-slate-200 bg-white px-6 py-8">
+      <section className="mt-8 rounded-xl border border-slate-200 bg-surface px-6 py-8">
         <StatusTracker status={app.status} />
         <div className="mx-auto mt-8 max-w-2xl">
           <StatusMessage app={app} onUploaded={handleReupload} />

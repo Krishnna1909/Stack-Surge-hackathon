@@ -47,10 +47,10 @@ export default function CorrectionPanel({ applicationId, request, onUploaded }) 
   }
 
   return (
-    <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-5">
-      <h3 className="font-semibold text-orange-900">We need a new document from you</h3>
-      <p className="mt-1 text-sm text-orange-900">{request.message}</p>
-      {request.requestedAt && <p className="mt-1 text-xs text-orange-800/80">Requested {formatDateTime(request.requestedAt)}</p>}
+    <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-5 dark:border-orange-900 dark:bg-orange-950/30">
+      <h3 className="font-semibold text-orange-900 dark:text-orange-200">We need a new document from you</h3>
+      <p className="mt-1 text-sm text-orange-900 dark:text-orange-200">{request.message}</p>
+      {request.requestedAt && <p className="mt-1 text-xs text-orange-800/80 dark:text-orange-300/80">Requested {formatDateTime(request.requestedAt)}</p>}
 
       {types.length > 0 ? (
         <>
@@ -80,7 +80,7 @@ export default function CorrectionPanel({ applicationId, request, onUploaded }) 
           </Button>
         </>
       ) : (
-        <p className="mt-3 text-sm text-orange-900">Contact FinBridge support to respond to this request.</p>
+        <p className="mt-3 text-sm text-orange-900 dark:text-orange-200">Contact FinBridge support to respond to this request.</p>
       )}
     </div>
   )

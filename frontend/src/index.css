@@ -1,15 +1,52 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-ink-50: #f1f5fb;
-  --color-ink-100: #e1e9f5;
-  --color-ink-200: #c3d2ea;
-  --color-ink-600: #2b5597;
-  --color-ink-700: #22457d;
-  --color-ink-800: #1a3560;
-  --color-ink-900: #12284b;
-  --color-fog: #f4f6f9;
+
+  /* Brand shades, recalculated by utils/theme.js for the chosen colour and mode */
+  --color-ink-50: color-mix(in oklab, var(--brand-text) 8%, var(--surface));
+  --color-ink-100: color-mix(in oklab, var(--brand-text) 16%, var(--surface));
+  --color-ink-200: color-mix(in oklab, var(--brand-text) 30%, var(--surface));
+  --color-ink-600: var(--brand-text);
+  --color-ink-700: var(--brand-text);
+  --color-ink-800: var(--brand-strong);
+  --color-ink-900: var(--brand-strong);
+
+  --color-brand: var(--brand-fill);
+  --color-brand-hover: var(--brand-fill-hover);
+  --color-brand-fg: var(--brand-fg);
+
+  --color-surface: var(--surface);
+  --color-fog: var(--canvas);
+}
+
+:root {
+  --surface: #ffffff;
+  --canvas: #f4f6f9;
+  --brand-fill: #12284b;
+  --brand-fill-hover: #0f2342;
+  --brand-fg: #ffffff;
+  --brand-strong: #12284b;
+  --brand-text: #12284b;
+}
+
+/* Dark mode: darker surfaces, and the slate scale flipped so text and borders stay readable */
+.dark {
+  --surface: #111a2e;
+  --canvas: #0a1120;
+  --color-slate-50: oklch(27.9% 0.041 260.031);
+  --color-slate-100: oklch(27.9% 0.041 260.031);
+  --color-slate-200: oklch(37.2% 0.044 257.287);
+  --color-slate-300: oklch(44.6% 0.043 257.281);
+  --color-slate-400: oklch(55.4% 0.046 257.417);
+  --color-slate-500: oklch(70.4% 0.04 256.788);
+  --color-slate-600: oklch(86.9% 0.022 252.894);
+  --color-slate-700: oklch(92.9% 0.013 255.508);
+  --color-slate-800: oklch(96.8% 0.007 247.896);
+  --color-slate-900: oklch(98.4% 0.003 247.858);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
 }
 
 body {
@@ -19,6 +56,56 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-ink-600);
   outline-offset: 2px;
+}
+
+/* Sign-in background: a faint dot grid that fades out towards the edges */
+.auth-dots {
+  background-image: radial-gradient(var(--color-ink-200) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+  opacity: 0.7;
+}
+
+@keyframes drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(140px, 90px);
+  }
+}
+
+@keyframes drift-b {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-120px, -70px);
+  }
+}
+
+@keyframes ripple {
+  0% {
+    transform: scale(0.25);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

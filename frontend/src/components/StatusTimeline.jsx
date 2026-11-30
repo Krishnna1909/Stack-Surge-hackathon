@@ -9,7 +9,7 @@ export default function StatusTimeline({ history = [] }) {
         <li key={`${entry.status}-${entry.at}`} className="relative">
           <span
             aria-hidden="true"
-            className={`absolute -left-[31px] top-1 h-3 w-3 rounded-full ring-4 ring-white ${index === 0 ? 'bg-ink-900' : 'bg-slate-300'}`}
+            className={`absolute -left-[31px] top-1 h-3 w-3 rounded-full ring-4 ring-surface ${index === 0 ? 'bg-brand' : 'bg-slate-300'}`}
           />
           <p className="text-sm font-medium text-slate-900">{STATUS[entry.status]?.label || entry.status}</p>
           {entry.note && <p className="mt-0.5 text-sm text-slate-600">{entry.note}</p>}

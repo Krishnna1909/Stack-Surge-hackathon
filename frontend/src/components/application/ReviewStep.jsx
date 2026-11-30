@@ -63,7 +63,7 @@ export default function ReviewStep({ details, files, confirmed, onConfirmChange,
           type="checkbox"
           checked={confirmed}
           onChange={(e) => onConfirmChange(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-ink-900"
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-brand"
         />
         <span>
           I confirm these details are correct, the documents are synthetic samples, and FinBridge may process them to

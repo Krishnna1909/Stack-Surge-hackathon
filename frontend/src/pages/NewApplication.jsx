@@ -114,7 +114,7 @@ export default function NewApplication() {
       <h1 className="mt-3 text-2xl font-semibold text-ink-900">Open your FinBridge account</h1>
       <Stepper steps={STEPS} current={step} />
 
-      <div className="mt-8 rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="mt-8 rounded-xl border border-slate-200 bg-surface p-6 sm:p-8">
         {step === 0 && (
           <DetailsForm details={details} errors={detailErrors} onChange={updateDetail} onContinue={continueFromDetails} />
         )}

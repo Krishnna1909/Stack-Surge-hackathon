@@ -21,6 +21,7 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -40,7 +41,7 @@ export default function Login() {
     try {
       const data = await login(form.email.trim(), form.password)
       saveSession(data.token, data.user)
-      navigate(location.state?.from || homePathFor(data.user), { replace: true })
+      navigate(location.state?.from || homePathFor(data.user), { replace: true, state: { welcome: true } })
     } catch (err) {
       setFormError(getErrorMessage(err))
     } finally {
@@ -51,7 +52,7 @@ export default function Login() {
   return (
     <AuthCard
       title="Sign in"
-      subtitle="Continue your FinBridge account opening."
+      subtitle="Customers and FinBridge staff sign in here."
       footer={
         <>
           New to FinBridge?{' '}
@@ -81,8 +82,18 @@ export default function Login() {
           label="Password"
           id="password"
           name="password"
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
+          action={
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="rounded px-2 py-1 text-xs font-medium text-ink-700 hover:bg-ink-50"
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          }
           value={form.password}
           onChange={handleChange}
           error={errors.password}

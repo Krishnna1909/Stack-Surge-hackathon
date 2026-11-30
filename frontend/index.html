@@ -11,6 +11,15 @@
       rel="stylesheet"
     />
     <title>FinBridge</title>
+    <script>
+      // Apply dark mode before the page paints, to avoid a flash of the light theme.
+      try {
+        var saved = JSON.parse(localStorage.getItem('finbridge_theme')) || {}
+        var mode = saved.mode || 'system'
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

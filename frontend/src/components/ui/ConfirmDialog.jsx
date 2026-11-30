@@ -19,7 +19,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, can
         e.preventDefault()
         onCancel()
       }}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-slate-200 bg-white p-6 shadow-xl backdrop:bg-ink-900/40"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-slate-200 bg-surface p-6 shadow-xl backdrop:bg-black/50"
     >
       <h2 id="confirm-dialog-title" className="text-lg font-semibold text-ink-900">
         {title}
