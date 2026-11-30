@@ -12,6 +12,7 @@ import CorrectionPanel from '../components/CorrectionPanel'
 import Alert from '../components/ui/Alert'
 import Button, { buttonClass } from '../components/ui/Button'
 import Spinner from '../components/ui/Spinner'
+import usePageTitle from '../hooks/usePageTitle'
 
 const POLL_STATUSES = ['SUBMITTED', 'PROCESSING']
 
@@ -44,6 +45,7 @@ function StatusMessage({ app, onUploaded }) {
 
 export default function ApplicationDetail() {
   const { id } = useParams()
+  usePageTitle(`Application ${id}`)
   const location = useLocation()
   const [app, setApp] = useState(null)
   const [loading, setLoading] = useState(true)

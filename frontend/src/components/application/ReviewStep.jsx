@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { DOCUMENT_LABELS } from '../../constants/status'
 import { formatDate, formatFileSize } from '../../utils/format'
 import Alert from '../ui/Alert'
 import Button from '../ui/Button'
+import ConfirmDialog from '../ui/ConfirmDialog'
 
 function DetailRow({ label, value }) {
   return (
@@ -13,6 +15,8 @@ function DetailRow({ label, value }) {
 }
 
 export default function ReviewStep({ details, files, confirmed, onConfirmChange, submitting, error, onEdit, onBack, onSubmit }) {
+  const [asking, setAsking] = useState(false)
+
   return (
     <div>
       <h2 className="text-lg font-semibold text-ink-900">Review and submit</h2>
@@ -77,10 +81,24 @@ export default function ReviewStep({ details, files, confirmed, onConfirmChange,
         <Button variant="secondary" onClick={onBack} disabled={submitting}>
           Back
         </Button>
-        <Button onClick={onSubmit} loading={submitting} disabled={!confirmed}>
+        <Button onClick={() => setAsking(true)} loading={submitting} disabled={!confirmed}>
           {submitting ? 'Submitting' : 'Submit application'}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={asking}
+        title="Submit your application?"
+        confirmLabel="Submit application"
+        cancelLabel="Keep reviewing"
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false)
+          onSubmit()
+        }}
+      >
+        After you submit, your details are locked. You can replace a document only if our team asks for a new one.
+      </ConfirmDialog>
     </div>
   )
 }

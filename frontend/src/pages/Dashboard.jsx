@@ -1,3 +1,4 @@
+import usePageTitle from '../hooks/usePageTitle'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -87,6 +88,7 @@ function ApplicationRow({ app }) {
 }
 
 export default function Dashboard() {
+  usePageTitle('My applications')
   const { user } = useAuth()
   const [applications, setApplications] = useState([])
   const [loading, setLoading] = useState(true)

@@ -1,3 +1,4 @@
+import usePageTitle from '../hooks/usePageTitle'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -12,6 +13,7 @@ import Button from '../components/ui/Button'
 import Alert from '../components/ui/Alert'
 
 export default function Login() {
+  usePageTitle('Sign in')
   const { saveSession } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

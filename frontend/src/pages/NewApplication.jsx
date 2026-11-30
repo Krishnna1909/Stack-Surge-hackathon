@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import usePageTitle from '../hooks/usePageTitle'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { createApplication, uploadDocuments } from '../services/applicationService'
@@ -23,6 +24,7 @@ const emptyDetails = {
 }
 
 export default function NewApplication() {
+  usePageTitle('New application')
   const { user } = useAuth()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
@@ -34,6 +36,22 @@ export default function NewApplication() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [createdId, setCreatedId] = useState(null)
+
+  const dirty = step > 0 || Object.entries(details).some(([key, value]) => key !== 'fullName' && value)
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [step])
+
+  useEffect(() => {
+    if (!dirty || submitting) return undefined
+    const warn = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty, submitting])
 
   const updateDetail = (name, value) => {
     setDetails((prev) => ({ ...prev, [name]: value }))
