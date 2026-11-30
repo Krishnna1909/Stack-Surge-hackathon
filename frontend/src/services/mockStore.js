@@ -164,6 +164,10 @@ export async function uploadDocuments(id, files) {
     else app.documents.push(doc)
   })
   app.updatedAt = now
+  if (app.status === 'ACTION_REQUIRED') {
+    app.correctionRequest = null
+    pushStatus(app, 'PROCESSING', 'New documents received. Checking them again.')
+  }
   writeAll(all)
   return clone(app)
 }

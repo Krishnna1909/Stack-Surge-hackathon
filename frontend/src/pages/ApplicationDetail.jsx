@@ -8,6 +8,7 @@ import StatusBadge from '../components/StatusBadge'
 import StatusTracker from '../components/StatusTracker'
 import StatusTimeline from '../components/StatusTimeline'
 import DocumentList from '../components/DocumentList'
+import CorrectionPanel from '../components/CorrectionPanel'
 import Alert from '../components/ui/Alert'
 import Button, { buttonClass } from '../components/ui/Button'
 import Spinner from '../components/ui/Spinner'
@@ -23,13 +24,9 @@ function Panel({ title, children }) {
   )
 }
 
-function StatusMessage({ app }) {
+function StatusMessage({ app, onUploaded }) {
   if (app.status === 'ACTION_REQUIRED' && app.correctionRequest) {
-    return (
-      <Alert tone="warning" title="We need a new document from you">
-        {app.correctionRequest.message}
-      </Alert>
-    )
+    return <CorrectionPanel applicationId={app.id} request={app.correctionRequest} onUploaded={onUploaded} />
   }
   if (app.status === 'REJECTED') {
     const last = app.statusHistory?.[app.statusHistory.length - 1]
@@ -51,6 +48,7 @@ export default function ApplicationDetail() {
   const [app, setApp] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(location.state?.notice || '')
 
   const load = useCallback(
     async ({ silent = false } = {}) => {
@@ -113,15 +111,21 @@ export default function ApplicationDetail() {
 
   const { details = {} } = app
 
+  function handleReupload(updated) {
+    setApp(updated)
+    setNotice('New document received. We are checking it now.')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
     <div>
       <Link to="/dashboard" className="text-sm font-medium text-ink-700 hover:underline">
         Back to my applications
       </Link>
 
-      {location.state?.notice && (
+      {notice && (
         <Alert tone="success" className="mt-4">
-          {location.state.notice}
+          {notice}
         </Alert>
       )}
 
@@ -136,7 +140,7 @@ export default function ApplicationDetail() {
       <section className="mt-8 rounded-xl border border-slate-200 bg-white px-6 py-8">
         <StatusTracker status={app.status} />
         <div className="mx-auto mt-8 max-w-2xl">
-          <StatusMessage app={app} />
+          <StatusMessage app={app} onUploaded={handleReupload} />
           {shouldPoll && (
             <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
               <Spinner className="h-3 w-3" /> This page updates automatically.
