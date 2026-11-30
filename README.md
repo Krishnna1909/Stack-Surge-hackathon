@@ -1,4 +1,4 @@
-# FinBridge: Privacy-First AI-Assisted Customer Onboarding
+# FinBridge: AI-Assisted Customer Onboarding
 
 **Team:** Stack Surge
 
@@ -10,12 +10,12 @@ FinBridge Financial Services is a fictional Indian fintech company. This reposit
 
 ## Team Members
 
-| Member | GitHub | Role |
-|---|---|---|
-| | | Frontend: customer portal, login, application form, upload, status tracking |
-| | | Backend: Express APIs, auth, MongoDB, application workflow, document storage |
-| | | Document processing: OCR, parsing, field-level confidence, validation, privacy filtering |
-| | | AI and employee dashboard: Claude integration, guardrails, dashboard, AI response validation |
+| Member | Role |
+|---|---|
+| Sonakshi | Frontend: customer portal, login, application form, upload, status tracking |
+| Somil | Backend: Express APIs, auth, MongoDB, application workflow, document storage |
+| Sourabh | Document processing: OCR, parsing, field-level confidence, validation, privacy filtering |
+| Krishna | AI and employee dashboard: Claude integration, dashboard, AI response validation |
 
 ---
 
@@ -54,7 +54,7 @@ Employees see each field's extracted value, confidence level, format validity an
 
 ```mermaid
 flowchart LR
-    A[React Client] --> B[Express API<br/>Auth + RBAC]
+    A[React Client] --> B[Express API]
     B --> C[Private Storage]
     B --> D[OCR<br/>Tesseract.js]
     D --> E[Parser]
@@ -75,14 +75,14 @@ Detailed architecture, data model and API design are in [`docs/architecture.md`]
 
 | Layer | Technology |
 |---|---|
-| Frontend | React (Vite), Tailwind CSS, React Router, Axios, Recharts |
+| Frontend | React (Vite), Tailwind CSS, React Router, Axios |
 | Backend | Node.js, Express |
 | Database | MongoDB with Mongoose |
 | Auth | JWT, bcrypt |
 | Uploads | Multer |
 | OCR | Tesseract.js, pdf-parse |
 | AI | Anthropic Claude API, called only from the backend |
-| Testing | Jest, Supertest, mongodb-memory-server |
+| Testing | mongodb-memory-server |
 | Tooling | Git, GitHub, Postman |
 
 ---
@@ -234,15 +234,6 @@ Actual results and observations are recorded in [`docs/test-results.md`](docs/te
 - Minimising data sent to Claude reduces privacy exposure but does not guarantee anonymity.
 - Claude summaries can still be imperfect; they are advisory and always reviewed by an employee.
 - No retention job is automated yet; retention and deletion rules are documented only.
-
----
-
-## Repository Hygiene
-
-- No secrets are committed. Use `.env.example` files as templates; real `.env` files are ignored by git.
-- Only synthetic data appears in the repository and in demo inputs.
-- `.gitignore` excludes `node_modules`, build output, uploaded documents and large data files.
-- Each member commits from their own GitHub account with meaningful messages. History on `main` is never rewritten.
 
 ---
 
