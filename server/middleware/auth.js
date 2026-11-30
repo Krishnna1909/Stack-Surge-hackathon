@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 function getJwtSecret() {
-  return process.env.JWT_SECRET;
+  return process.env.JWT_SECRET || 'finbridge-dev-secret';
 }
 
 async function authenticate(req, res, next) {
@@ -11,9 +11,7 @@ async function authenticate(req, res, next) {
     if (!authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-const token = authHeader.startsWith('Bearer ')
-  ? authHeader.slice(7).trim()
-  : req.cookies?.token;
+    const token = authHeader.slice(7).trim();
     const payload = jwt.verify(token, getJwtSecret());
     const user = await User.findById(payload.userId).select('-passwordHash');
     if (!user) {
