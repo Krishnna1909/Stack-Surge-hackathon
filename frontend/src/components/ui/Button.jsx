@@ -7,12 +7,16 @@ const variants = {
   ghost: 'text-ink-700 hover:bg-ink-50',
 }
 
+export function buttonClass(variant = 'primary', className = '') {
+  return `inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${className}`
+}
+
 export default function Button({ variant = 'primary', loading = false, className = '', children, ...props }) {
   return (
     <button
       {...props}
       disabled={loading || props.disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${className}`}
+      className={buttonClass(variant, className)}
     >
       {loading && <Spinner />}
       {children}
