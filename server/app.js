@@ -1,8 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
-// const applicationRoutes = require('./routes/applicationRoutes');
-// const employeeRoutes = require('./routes/employeeRoutes');
 
 function createApp(testHooks = null) {
   const app = express();
@@ -24,8 +22,6 @@ function createApp(testHooks = null) {
   });
 
   app.use('/api/auth', authRoutes);
-//   app.use('/api/applications', applicationRoutes);
-//   app.use('/api/employee', employeeRoutes);
 
   return app;
 }
