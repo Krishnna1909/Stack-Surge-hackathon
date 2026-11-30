@@ -167,3 +167,11 @@ export async function uploadDocuments(id, files) {
   writeAll(all)
   return clone(app)
 }
+
+export async function getApplication(id) {
+  await wait(400)
+  const { apps } = loadUserApps()
+  const app = apps.find((a) => a.id === id)
+  if (!app) throw notFoundError()
+  return clone(app)
+}

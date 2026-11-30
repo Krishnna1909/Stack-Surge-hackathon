@@ -28,3 +28,9 @@ export async function uploadDocuments(id, files) {
   const { data } = await api.post(`/applications/${id}/documents`, formData)
   return normalize(data.application || data)
 }
+
+export async function getApplication(id) {
+  if (USE_MOCK) return mock.getApplication(id)
+  const { data } = await api.get(`/applications/${id}`)
+  return normalize(data.application || data)
+}
