@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { validateDetails } from '../utils/validators'
+import { createApplication, uploadDocuments } from '../services/applicationService'
+import { getErrorMessage } from '../services/api'
+import { validateDetails, validateDocumentFile } from '../utils/validators'
+import { DOCUMENT_LABELS } from '../constants/status'
 import Stepper from '../components/Stepper'
 import DetailsForm from '../components/application/DetailsForm'
-import Button from '../components/ui/Button'
+import DocumentsStep from '../components/application/DocumentsStep'
+import ReviewStep from '../components/application/ReviewStep'
 
 const STEPS = ['Your details', 'Documents', 'Review and submit']
 
@@ -20,19 +24,68 @@ const emptyDetails = {
 
 export default function NewApplication() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [details, setDetails] = useState({ ...emptyDetails, fullName: user?.name || '' })
-  const [errors, setErrors] = useState({})
+  const [detailErrors, setDetailErrors] = useState({})
+  const [files, setFiles] = useState({ AADHAAR: null, PAN: null })
+  const [fileErrors, setFileErrors] = useState({})
+  const [confirmed, setConfirmed] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [createdId, setCreatedId] = useState(null)
 
   const updateDetail = (name, value) => {
     setDetails((prev) => ({ ...prev, [name]: value }))
-    setErrors((prev) => ({ ...prev, [name]: '' }))
+    setDetailErrors((prev) => ({ ...prev, [name]: '' }))
   }
 
   const continueFromDetails = () => {
-    const nextErrors = validateDetails(details)
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length === 0) setStep(1)
+    const errors = validateDetails(details)
+    setDetailErrors(errors)
+    if (Object.keys(errors).length === 0) setStep(1)
+  }
+
+  const selectFile = (type, file) => {
+    const error = validateDocumentFile(file)
+    setFileErrors((prev) => ({ ...prev, [type]: error }))
+    if (!error) setFiles((prev) => ({ ...prev, [type]: file }))
+  }
+
+  const removeFile = (type) => {
+    setFiles((prev) => ({ ...prev, [type]: null }))
+    setFileErrors((prev) => ({ ...prev, [type]: '' }))
+  }
+
+  const continueFromDocuments = () => {
+    const errors = {}
+    Object.keys(files).forEach((type) => {
+      if (!files[type]) errors[type] = `Add your ${DOCUMENT_LABELS[type]} to continue.`
+    })
+    setFileErrors(errors)
+    if (Object.keys(errors).length === 0) setStep(2)
+  }
+
+  const submit = async () => {
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      let id = createdId
+      if (!id) {
+        const created = await createApplication(details)
+        id = created.id
+        setCreatedId(id)
+      }
+      await uploadDocuments(id, files)
+      navigate(`/applications/${id}`, {
+        replace: true,
+        state: { notice: 'Application submitted. We will start checking your documents shortly.' },
+      })
+    } catch (err) {
+      setSubmitError(getErrorMessage(err))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -45,17 +98,32 @@ export default function NewApplication() {
 
       <div className="mt-8 rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
         {step === 0 && (
-          <DetailsForm details={details} errors={errors} onChange={updateDetail} onContinue={continueFromDetails} />
+          <DetailsForm details={details} errors={detailErrors} onChange={updateDetail} onContinue={continueFromDetails} />
         )}
 
         {step === 1 && (
-          <div>
-            <h2 className="text-lg font-semibold text-ink-900">Documents</h2>
-            <p className="mt-1 text-sm text-slate-600">Document upload is the next step of this form.</p>
-            <Button variant="secondary" className="mt-6" onClick={() => setStep(0)}>
-              Back to details
-            </Button>
-          </div>
+          <DocumentsStep
+            files={files}
+            errors={fileErrors}
+            onSelect={selectFile}
+            onRemove={removeFile}
+            onBack={() => setStep(0)}
+            onContinue={continueFromDocuments}
+          />
+        )}
+
+        {step === 2 && (
+          <ReviewStep
+            details={details}
+            files={files}
+            confirmed={confirmed}
+            onConfirmChange={setConfirmed}
+            submitting={submitting}
+            error={submitError}
+            onEdit={setStep}
+            onBack={() => setStep(1)}
+            onSubmit={submit}
+          />
         )}
       </div>
     </div>

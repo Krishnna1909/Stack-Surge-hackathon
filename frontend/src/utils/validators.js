@@ -27,3 +27,15 @@ export function validateDetails(details) {
   if (!isValidPincode(details.pincode)) errors.pincode = 'Enter a 6-digit PIN code.'
   return errors
 }
+
+export const MAX_FILE_MB = 5
+export const ACCEPTED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
+export const ACCEPT_ATTRIBUTE = '.jpg,.jpeg,.png,.pdf'
+
+export function validateDocumentFile(file) {
+  if (!file) return 'Choose a file to upload.'
+  if (!ACCEPTED_FILE_TYPES.includes(file.type)) return 'Upload a JPG, PNG or PDF file.'
+  if (file.size === 0) return 'This file is empty. Choose another file.'
+  if (file.size > MAX_FILE_MB * 1024 * 1024) return `This file is larger than ${MAX_FILE_MB} MB. Upload a smaller photo or scan.`
+  return ''
+}

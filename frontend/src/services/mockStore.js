@@ -89,6 +89,12 @@ function demoApplications() {
   ]
 }
 
+function notFoundError() {
+  const err = new Error('This application could not be found.')
+  err.status = 404
+  return err
+}
+
 function pushStatus(app, status, note) {
   const at = new Date().toISOString()
   app.status = status
@@ -123,4 +129,41 @@ export async function listApplications() {
   await wait()
   const { apps } = loadUserApps()
   return clone([...apps].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+}
+
+export async function createApplication(details) {
+  await wait(700)
+  const { all, apps } = loadUserApps()
+  const now = new Date().toISOString()
+  const app = {
+    id: `APP-${Math.floor(2100 + Math.random() * 7800)}`,
+    status: 'SUBMITTED',
+    createdAt: now,
+    updatedAt: now,
+    details: clone(details),
+    documents: [],
+    statusHistory: [{ status: 'SUBMITTED', at: now, note: 'Application received.' }],
+    correctionRequest: null,
+  }
+  apps.push(app)
+  writeAll(all)
+  return clone(app)
+}
+
+export async function uploadDocuments(id, files) {
+  await wait(900)
+  const { all, apps } = loadUserApps()
+  const app = apps.find((a) => a.id === id)
+  if (!app) throw notFoundError()
+  const now = new Date().toISOString()
+  Object.entries(files).forEach(([type, file]) => {
+    if (!file) return
+    const doc = { type, fileName: file.name, size: file.size, uploadedAt: now, status: 'UPLOADED' }
+    const index = app.documents.findIndex((d) => d.type === type)
+    if (index >= 0) app.documents[index] = doc
+    else app.documents.push(doc)
+  })
+  app.updatedAt = now
+  writeAll(all)
+  return clone(app)
 }
