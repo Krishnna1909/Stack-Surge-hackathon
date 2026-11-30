@@ -1,14 +1,9 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
-require("dotenv").config();
-
-exports.dbconnect = async () =>{
-    mongoose.connect(process.env.DATABASE_URL)
-    .then(() => {
-        console.log("Database Connected Successfully !");
-    }).catch((err) => {
-        console.log("Error occured while connecting to Database");
-        console.error(err);
-        process.exit(1);
-    })
+async function connectDB(uri) {
+  const mongoUri = uri || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/finbridge';
+  await mongoose.connect(mongoUri);
+  return mongoose.connection;
 }
+
+module.exports = { connectDB };
