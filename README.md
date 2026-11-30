@@ -1,302 +1,253 @@
-# FinBridge: Privacy-First AI-Assisted Customer Onboarding
+# FinBridge: AI-Assisted Customer Onboarding
 
-A MERN + Claude API prototype that helps a fintech company onboard customers faster. Customers upload Aadhaar and PAN, the backend extracts and validates the details, and employees review each application with an AI-generated explanation of what needs attention. The employee always makes the final decision.
+**Team:** Stack Surge
 
-> FinBridge Financial Services is a fictional company. All documents and customer details used in this project are synthetic.
+> Extract with OCR, evaluate with deterministic backend logic, explain with Claude, and decide with a human.
 
----
-
-## 1. Problem Statement
-
-Customer onboarding at fintech companies depends on manual document review. Employees open every Aadhaar and PAN, read the details by eye, compare names and dates across documents, and decide whether the application can proceed. This creates three problems:
-
-- **Slow and repetitive review.** Most applications are routine, but each one takes the same manual effort.
-- **Inconsistent decisions.** Small differences such as a missing middle name or an OCR typo are judged differently by different reviewers.
-- **No visibility for customers.** Customers cannot see where their application stands and have to contact support to find out.
-
-At the same time, identity documents are highly sensitive, so any automation must avoid exposing personal data, especially to external AI services.
-
-### Our goal
-
-Build an onboarding workflow where:
-
-1. Deterministic backend rules extract and validate document data.
-2. An AI layer explains the findings and tells employees what to look at, without ever seeing raw documents or personal identifiers.
-3. Employees keep full control over approval, rejection and correction requests.
-4. Customers can track their application status in real time.
-
-### Assumptions and scope
-
-- Supported documents: Aadhaar and PAN, as JPG or PNG images with a controlled set of synthetic layouts.
-- OCR and format checks do not prove a document is genuine. Real identity verification through authorised government channels is out of scope and is simulated.
-- Two roles only: customer and employee. Employee accounts are seeded, not self-registered.
+FinBridge Financial Services is a fictional Indian fintech company. This repository contains a MERN + Claude API prototype of its digital customer onboarding and document review platform. All documents, customers and data in this repository are synthetic.
 
 ---
 
-## 2. System Architecture
+## Team Members
+
+| Member | Role |
+|---|---|
+| Sonakshi | Frontend: customer portal, login, application form, upload, status tracking |
+| Somil | Backend: Express APIs, auth, MongoDB, application workflow, document storage |
+| Sourabh | Document processing: OCR, parsing, field-level confidence, validation, privacy filtering |
+| Krishna | AI and employee dashboard: Claude integration, dashboard, AI response validation |
+
+---
+
+## The Problem We Chose
+
+Fintech companies onboarding customers digitally still rely on employees manually reviewing identity documents such as Aadhaar and PAN. Reviewers read each document by eye, compare details across documents and decide whether an application can proceed.
+
+This affects two groups:
+
+- **Onboarding employees** spend most of their time on repetitive review of applications that are routine, and judge small differences such as name variations or unclear scans inconsistently.
+- **Customers** wait without visibility into where their application stands and often learn about a problem with their documents late.
+
+Identity documents are highly sensitive, so any automation must keep personal data away from external services.
+
+Full problem framing, including what is evidence and what is assumption, is in [`docs/problem-framing.md`](docs/problem-framing.md).
+
+---
+
+## Solution Summary
+
+Customers register, submit an application and upload synthetic Aadhaar and PAN images. The backend runs OCR, parses each document with a layout-specific parser and scores OCR confidence **separately for every extracted field**. Deterministic backend rules then check formats, required fields and consistency between documents and the application.
+
+A privacy filter builds an allowlisted, non-identifying payload of findings. Claude turns these findings into an employee-facing summary, explains uncertain fields and recommends next steps. Claude never sees documents, names, ID numbers or raw OCR text, and its output is schema-validated before it is stored.
+
+Employees see each field's extracted value, confidence level, format validity and match status side by side with the original document. They can correct OCR errors with a recorded reason, while the original OCR value is preserved in an audit trail. The employee always makes the final decision, and the customer tracks status in their own portal.
+
+### What makes it different
+
+| Principle | How it is applied |
+|---|---|
+| Privacy-first | Allowlist-only AI payloads; documents stay in private backend storage |
+| Confidence-aware | Per-field OCR confidence, kept separate from format validity and match status |
+| Human-in-the-loop | AI recommends, employee decides; manual corrections are audited |
+
+### Architecture
 
 ```mermaid
-flowchart TD
-    subgraph Client["React Frontend"]
-        CP[Customer Portal]
-        ED[Employee Dashboard]
-    end
-
-    subgraph API["Node.js + Express API"]
-        AUTH[Auth & Role Middleware]
-        APP[Application Workflow]
-        UP[Upload Handler - Multer]
-    end
-
-    subgraph Processing["Backend Processing Services"]
-        OCR[OCR Service<br/>Tesseract.js]
-        PARSE[Document Parser<br/>Aadhaar / PAN]
-        VAL[Validation Service<br/>Rule-based checks + priority]
-        PRIV[Privacy Service<br/>Allowlist filter]
-        AIV[AI Response Validator<br/>Schema checks]
-    end
-
-    CLAUDE[(Claude API)]
-    DB[(MongoDB)]
-    STORE[(Private Document Storage)]
-
-    CP --> AUTH
-    ED --> AUTH
-    AUTH --> APP
-    APP --> UP
-    UP --> STORE
-    UP --> OCR --> PARSE --> VAL --> PRIV
-    PRIV -- minimised findings only --> CLAUDE
-    CLAUDE --> AIV
-    AIV --> DB
-    VAL --> DB
-    APP --> DB
+flowchart LR
+    A[React Client] --> B[Express API]
+    B --> C[Private Storage]
+    B --> D[OCR<br/>Tesseract.js]
+    D --> E[Parser]
+    E --> F[Field Confidence]
+    F --> G[Validation]
+    G --> H[Privacy Filter]
+    H -- findings only --> I[Claude API]
+    I --> J[AI Response Validator]
+    J --> K[(MongoDB)]
+    G --> K
 ```
 
-### Core design principle
-
-| Layer | Responsibility |
-|---|---|
-| Backend rules | Extract data, run validation checks, assign review priority |
-| Claude | Interpret findings, explain issues, suggest what the employee should inspect |
-| Employee | Make the final decision: approve, reject or request correction |
-
-Claude never approves or rejects a customer, and an AI response can never change an application's status.
+Detailed architecture, data model and API design are in [`docs/architecture.md`](docs/architecture.md). The AI design note is in [`docs/ai-design.md`](docs/ai-design.md).
 
 ---
 
-## 3. Application Flow
-
-```mermaid
-sequenceDiagram
-    actor C as Customer
-    participant FE as React
-    participant BE as Express API
-    participant PS as Processing Services
-    participant AI as Claude API
-    actor E as Employee
-
-    C->>FE: Register / Login
-    C->>FE: Create application, upload Aadhaar + PAN
-    FE->>BE: POST /applications/:id/documents
-    BE->>PS: OCR → Parse → Validate
-    PS->>PS: Privacy filter (allowlist)
-    PS->>AI: Minimised validation findings
-    AI-->>PS: Structured review JSON
-    PS->>BE: Validated AI report
-    BE-->>C: Status: UNDER_REVIEW
-    E->>FE: Open application
-    FE->>BE: Fetch details, findings, AI summary
-    E->>BE: Approve / Reject / Request correction
-    BE-->>C: Status updated (APPROVED / REJECTED / ACTION_REQUIRED)
-```
-
-### Step by step
-
-1. **Register and log in.** The customer creates an account. Passwords are hashed with bcrypt.
-2. **Create application.** The customer fills in basic details.
-3. **Upload documents.** Aadhaar and PAN are checked for file type, size and corruption, then stored privately.
-4. **OCR.** Tesseract.js extracts text and confidence scores.
-5. **Parsing.** Separate parsers convert text into structured fields for each document type.
-6. **Validation.** Rule-based checks run and the backend assigns a review priority.
-7. **Privacy filtering.** Only allowlisted, non-identifying findings are passed on.
-8. **AI review.** Claude generates a summary, explains issues and suggests employee actions.
-9. **Employee decision.** The employee inspects documents and findings and records a decision with a reason.
-10. **Customer tracking.** The customer sees the current status, timeline and any required action.
-
-### Validation checks
-
-| Check | Rule |
-|---|---|
-| Document presence | Both Aadhaar and PAN uploaded |
-| PAN format | Matches `^[A-Z]{5}[0-9]{4}[A-Z]$` |
-| PAN holder type | 4th character is `P` for an individual |
-| PAN surname initial | 5th character matches first letter of surname on the PAN |
-| Required fields | Name and DOB extracted with sufficient OCR confidence |
-| DOB comparison | DOB matches across documents, or year only if Aadhaar shows year of birth |
-| Name comparison | `EXACT_MATCH`, `POSSIBLE_VARIATION`, `POSSIBLE_MISMATCH` or `UNABLE_TO_COMPARE` |
-
-### Application statuses
-
-| Status | Meaning |
-|---|---|
-| `SUBMITTED` | Customer submitted the application |
-| `PROCESSING` | Backend is processing documents |
-| `UNDER_REVIEW` | Awaiting employee review |
-| `ACTION_REQUIRED` | Customer must provide clarification or corrected documents |
-| `APPROVED` | Employee approved the application |
-| `REJECTED` | Employee rejected the application |
-
-Allowed transitions are enforced in the backend. Rejection and correction requests require a reason.
-
----
-
-## 4. Database Schema
-
-MongoDB collections. Original documents are kept in private file storage, and only references are stored in the database.
-
-```mermaid
-erDiagram
-    USERS ||--o{ APPLICATIONS : creates
-    APPLICATIONS ||--o{ DOCUMENTS : has
-    APPLICATIONS ||--o| EXTRACTED_DATA : produces
-    APPLICATIONS ||--o{ AI_REPORTS : receives
-    APPLICATIONS ||--o{ STATUS_HISTORY : tracks
-    USERS ||--o{ AUDIT_LOGS : performs
-```
-
-### Users
-
-| Field | Type | Notes |
-|---|---|---|
-| `_id` | ObjectId | |
-| `fullName` | String | |
-| `email` | String | Unique |
-| `phone` | String | |
-| `passwordHash` | String | bcrypt |
-| `role` | String | `CUSTOMER` or `EMPLOYEE` |
-| `createdAt` | Date | |
-
-### Applications
-
-| Field | Type | Notes |
-|---|---|---|
-| `_id` | ObjectId | |
-| `applicationRef` | String | e.g. `APP-101` |
-| `customerId` | ObjectId | Ref: Users |
-| `status` | String | See status table |
-| `reviewPriority` | String | Set by backend rules |
-| `assignedEmployeeId` | ObjectId | Ref: Users, optional |
-| `createdAt` / `updatedAt` | Date | |
-
-### Documents
-
-| Field | Type | Notes |
-|---|---|---|
-| `_id` | ObjectId | |
-| `applicationId` | ObjectId | Ref: Applications |
-| `documentType` | String | `AADHAAR` or `PAN` |
-| `storageRef` | String | Private path, never a public URL |
-| `mimeType` | String | Verified by file content |
-| `processingStatus` | String | `UPLOADED`, `PROCESSED`, `FAILED` |
-| `uploadedAt` | Date | |
-
-### ExtractedData
-
-| Field | Type | Notes |
-|---|---|---|
-| `applicationId` | ObjectId | Ref: Applications |
-| `aadhaarMasked` | String | Last 4 digits only, e.g. `XXXX XXXX 1234` |
-| `panMasked` | String | Partially masked |
-| `ocrConfidence` | Object | Per document and field |
-| `validationResults` | Object | Output of the validation service |
-
-### AIReports
-
-| Field | Type | Notes |
-|---|---|---|
-| `applicationId` | ObjectId | Ref: Applications |
-| `summary` | String | Length-limited |
-| `issues` | Array | `{ field, severity, explanation, suggestedAction }` |
-| `payloadSent` | Object | The exact minimised payload, for audit |
-| `model` | String | |
-| `createdAt` | Date | |
-
-### StatusHistory
-
-| Field | Type | Notes |
-|---|---|---|
-| `applicationId` | ObjectId | Ref: Applications |
-| `fromStatus` / `toStatus` | String | |
-| `changedBy` | ObjectId | Ref: Users |
-| `reason` | String | Required for rejection and correction |
-| `customerMessage` | String | Customer-facing instruction |
-| `changedAt` | Date | |
-
-### AuditLogs
-
-| Field | Type | Notes |
-|---|---|---|
-| `actorId` | ObjectId | Ref: Users |
-| `action` | String | e.g. `DOCUMENT_VIEWED`, `STATUS_CHANGED` |
-| `applicationId` | ObjectId | |
-| `timestamp` | Date | No document contents are logged |
-
----
-
-## 5. Privacy and AI Safety
-
-- **Allowlist, not blocklist.** Only predefined fields reach Claude. Names, full ID numbers, DOB, phone, email and document images are never sent.
-- **Pseudonymised name comparison.** For name reasoning, the backend replaces name tokens with placeholders such as `[T1, T2, T3]`, so Claude can judge a likely variation without seeing a real name.
-- **Untrusted input.** Document text is never passed to Claude, which blocks prompt injection from uploaded files.
-- **Output validation.** Claude's JSON response is schema-checked, statuses are restricted to an allowed list, and unexpected fields are rejected. A fallback message is used if the AI call fails.
-- **API key safety.** The Claude API key lives only in the server `.env` and is never committed or sent to the frontend.
-- **Access control.** Every protected route checks authentication, role and application ownership on the server.
-
----
-
-## 6. API Endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/auth/register` | Register customer |
-| POST | `/api/auth/login` | Login |
-| POST | `/api/applications` | Create application |
-| GET | `/api/applications/my` | Customer's applications |
-| POST | `/api/applications/:id/documents` | Upload documents |
-| GET | `/api/applications/:id/status` | Customer checks status |
-| GET | `/api/employee/applications` | Employee application list |
-| GET | `/api/employee/applications/:id` | Application details |
-| GET | `/api/employee/applications/:id/documents/:docId` | Protected document access |
-| POST | `/api/employee/applications/:id/review` | Record employee decision |
-| POST | `/api/employee/applications/:id/ai-review` | Generate or regenerate AI report |
-
----
-
-## 7. Tech Stack
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React |
+| Frontend | React (Vite), Tailwind CSS, React Router, Axios |
 | Backend | Node.js, Express |
-| Database | MongoDB |
-| File upload | Multer |
-| OCR | Tesseract.js |
-| AI | Claude API |
+| Database | MongoDB with Mongoose |
 | Auth | JWT, bcrypt |
+| Uploads | Multer |
+| OCR | Tesseract.js, pdf-parse |
+| AI | Anthropic Claude API, called only from the backend |
+| Testing | mongodb-memory-server |
+| Tooling | Git, GitHub, Postman |
 
 ---
 
-## 8. Repository Structure
+## Setup and Run
+
+### Prerequisites
+
+- Node.js 18 or later
+- MongoDB running locally, or a MongoDB Atlas connection string
+- An Anthropic API key (optional: the app falls back to a rule-based summary without one)
+
+### 1. Clone
+
+```bash
+git clone https://github.com/Krishnna1909/Stack-Surge-hackathon.git
+cd Stack-Surge-hackathon
+```
+
+### 2. Backend
+
+```bash
+cd server
+npm install
+cp .env.example .env
+```
+
+Open `server/.env` and fill in your own values:
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | API port, e.g. `5000` |
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | Any long random string |
+| `ANTHROPIC_API_KEY` | Your Claude API key |
+| `CLAUDE_MODEL` | Claude model name |
+| `UPLOAD_DIR` | Private folder for uploaded documents |
+| `MAX_FILE_SIZE_MB` | Upload size limit |
+| `OCR_HIGH_AVG` / `OCR_HIGH_MIN_WORD` / `OCR_MEDIUM_AVG` | Confidence thresholds, default `80` / `60` / `60` |
+| `CLIENT_URL` | Frontend URL for CORS |
+
+Seed the synthetic employee account and demo data, then start the server:
+
+```bash
+npm run seed
+npm run dev
+```
+
+### 3. Frontend
+
+In a new terminal:
+
+```bash
+cd client
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Set `VITE_API_URL` in `client/.env` to the backend URL, e.g. `http://localhost:5000/api`. Open the URL Vite prints, usually `http://localhost:5173`.
+
+### 4. Demo accounts
+
+Created by `npm run seed`. All credentials are synthetic and for local use only.
+
+| Role | Email | Password |
+|---|---|---|
+| Employee | `employee@finbridge.test` | `Employee@123` |
+| Customer | `customer@finbridge.test` | `Customer@123` |
+
+Synthetic sample documents for testing are in `samples/`.
+
+### 5. Run the tests
+
+```bash
+cd server
+npm test
+```
+
+Tests use an in-memory MongoDB and a mocked Claude client, so no database or API key is needed.
+
+---
+
+## Automated Tests
+
+The test suite covers the core flow and cases outside the normal path:
+
+| # | Scenario | Expected result |
+|---|---|---|
+| 1 | Both documents readable, all checks pass | Routine review priority |
+| 2 | Name variation between documents | `POSSIBLE_VARIATION`, flagged for inspection |
+| 3 | Invalid PAN format | Format check fails, field flagged |
+| 4 | Low-confidence field | Marked `LOW`, re-upload or inspection suggested, not auto-rejected |
+| 5 | Required field not extracted | `NOT_EXTRACTED`, correction or inspection required |
+| 6 | Employee corrects an OCR value | Correction saved, original value preserved in audit trail |
+| 7 | Unsupported or empty file upload | Rejected with a clear error |
+| 8 | Claude timeout or invalid JSON | Fallback summary used, application unaffected |
+| 9 | Claude returns an unsupported status | Response rejected by the validator |
+| 10 | Prompt-injection text in a document | Text never reaches Claude payload |
+| 11 | Customer requests another customer's application | `403 Forbidden` |
+| 12 | Invalid status transition | Rejected by the backend |
+| 13 | Rejection without a reason | Rejected by the backend |
+
+Actual results and observations are recorded in [`docs/test-results.md`](docs/test-results.md).
+
+---
+
+## Implemented vs Simulated vs Mocked
+
+| Area | Status | Notes |
+|---|---|---|
+| Registration, login, JWT, role-based access | Implemented | |
+| Application form and status workflow | Implemented | Status transitions enforced in backend |
+| Document upload and private storage | Implemented | Stored in a local private folder, not cloud storage |
+| OCR and document parsing | Implemented | Tuned to the synthetic layouts in `samples/` |
+| Field-level OCR confidence | Implemented | Thresholds configurable via `.env` |
+| Backend validation | Implemented | |
+| Privacy filtering | Implemented | Allowlist-based |
+| Claude review summary | Implemented | Rule-based fallback when the API is unavailable |
+| AI response validation | Implemented | |
+| Employee dashboard and manual correction | Implemented | |
+| Customer status tracking and re-upload | Implemented | |
+| Aadhaar / PAN authenticity verification | Simulated | No UIDAI or NSDL integration; out of scope |
+| Employee accounts | Simulated | Seeded, no employee self-registration |
+| Customer notifications | Not implemented | Status visible in portal only |
+| Claude API in tests | Mocked | Tests use a mock client with fixed responses |
+
+> Update this table before final submission so it reflects exactly what was built.
+
+---
+
+## Assumptions
+
+- FinBridge and all customer data are fictional. Only synthetic Aadhaar and PAN samples are used.
+- Documents are clear images in a known set of layouts. Arbitrary real-world layouts are not supported.
+- A PAN number that matches the expected format is treated as well-formed, not as genuine.
+- Employees are trusted users with authorised access to original documents.
+- Initial confidence thresholds (HIGH: average ≥ 80 and lowest word ≥ 60; MEDIUM: average ≥ 60; LOW: average < 60) are heuristics, not calibrated probabilities.
+- The prototype runs locally; HTTPS and production deployment are out of scope for the demo.
+
+---
+
+## Known Limitations
+
+- OCR accuracy depends on image quality and layout. A high-confidence field can still be wrong.
+- The system cannot prove a document is authentic or belongs to the applicant.
+- Name comparison uses rule-based heuristics and can misclassify unusual name formats.
+- Scanned PDF support depends on page-to-image conversion and may be slow.
+- Minimising data sent to Claude reduces privacy exposure but does not guarantee anonymity.
+- Claude summaries can still be imperfect; they are advisory and always reviewed by an employee.
+- No retention job is automated yet; retention and deletion rules are documented only.
+
+---
+
+## Repository Structure
 
 ```
-├── client/
+├── client/                 React frontend
 │   └── src/
 │       ├── components/
 │       ├── pages/
 │       ├── services/
+│       ├── hooks/
 │       └── App.jsx
-├── server/
+├── server/                 Express backend
 │   ├── controllers/
 │   ├── routes/
 │   ├── models/
@@ -304,46 +255,19 @@ erDiagram
 │   ├── services/
 │   │   ├── ocrService.js
 │   │   ├── documentParser.js
+│   │   ├── confidenceService.js
 │   │   ├── validationService.js
 │   │   ├── privacyService.js
 │   │   ├── claudeService.js
 │   │   └── aiResponseValidator.js
+│   ├── tests/
 │   └── server.js
+├── samples/                Synthetic Aadhaar and PAN images
 ├── docs/
-│   ├── 01-problem-framing.md
-│   ├── 02-design.md
+│   ├── problem-framing.md
+│   ├── architecture.md
 │   ├── ai-design.md
 │   └── test-results.md
-├── .env.example
+├── .gitignore
 └── README.md
 ```
-
----
-
-## 9. Setup
-
-Setup instructions will be added as the build progresses.
-
-```bash
-git clone https://github.com/Krishnna1909/Stack-Surge-hackathon.git
-cd Stack-Surge-hackathon
-```
-
----
-
-## 10. Team
-
-| Member | Role |
-|---|---|
-| | Frontend: customer flow and tracking |
-| | Backend: APIs, auth, database, storage |
-| | Document processing: OCR, parsing, validation, privacy |
-| | AI integration and employee dashboard |
-
----
-
-## 11. Known Limitations
-
-- OCR accuracy depends on image quality and is tuned for a fixed set of synthetic layouts.
-- Format and consistency checks do not verify that a document is authentic.
-- Minimised data reduces privacy exposure but does not guarantee anonymity.
